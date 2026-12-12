@@ -7,9 +7,15 @@
     "node": "26.x"
   },
   "scripts": {
+    "predev": "node scripts/sync-chatbot.mjs",
     "dev": "vite",
+    "prebuild": "node scripts/sync-chatbot.mjs",
     "build": "node ./node_modules/vite/bin/vite.js build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "chatbot:sync": "node scripts/sync-chatbot.mjs",
+    "chatbot:install": "npm --prefix chatbot/server install",
+    "chatbot:start": "npm --prefix chatbot/server start",
+    "chatbot:dev": "npm --prefix chatbot/server run dev"
   },
   "allowScripts": {
     "esbuild": true

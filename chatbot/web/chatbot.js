@@ -1040,6 +1040,8 @@
       abortRecognition();
     }
 
+    if (botSpeaking) stopSpeaking();
+
     if (awaitingName) {
       handleNameReply(text);
       return;
@@ -1080,6 +1082,7 @@
   }
 
   var speechToken = 0;
+  var speakListenTimer = null;
 
   function normVoiceLang(voice) {
     return String(voice.lang || "").replace("_", "-").toLowerCase();
@@ -1163,6 +1166,10 @@
 
   function stopSpeaking() {
     speechToken += 1;
+    if (speakListenTimer) {
+      window.clearTimeout(speakListenTimer);
+      speakListenTimer = null;
+    }
     if (activeUtterance) {
       activeUtterance.onend = null;
       activeUtterance.onerror = null;
@@ -1215,6 +1222,10 @@
 
       var finish = function () {
         if (activeUtterance !== utterance) return;
+        if (speakListenTimer) {
+          window.clearTimeout(speakListenTimer);
+          speakListenTimer = null;
+        }
         activeUtterance = null;
         botSpeaking = false;
         setSpeaking(false);
@@ -1228,6 +1239,16 @@
 
       try {
         synth.speak(utterance);
+        if (voiceMode) {
+          var words = cleaned.split(/\s+/).length;
+          var estMs = (words / (2.9 * utterance.rate)) * 1000;
+          var listenDelay = Math.max(1200, Math.min(estMs * 0.5, 5000));
+          if (speakListenTimer) window.clearTimeout(speakListenTimer);
+          speakListenTimer = window.setTimeout(function () {
+            speakListenTimer = null;
+            if (voiceMode && !listening) startListening();
+          }, listenDelay);
+        }
       } catch (error) {
         finish();
       }
@@ -1312,7 +1333,7 @@
   }
 
   function startListening(keepText) {
-    if (!voiceMode || botSpeaking || listening) return;
+    if (!voiceMode || listening) return;
 
     if (!SpeechRecognition) {
       voiceBlocked = true;
@@ -1413,7 +1434,7 @@
         interimValue = "";
         if (text) {
           sendMessage(text);
-        } else if (voiceMode && !botSpeaking) {
+        } else if (voiceMode) {
           window.setTimeout(function () {
             startListening();
           }, 250);
@@ -1426,7 +1447,7 @@
         return;
       }
 
-      if (voiceMode && !botSpeaking && !sending) {
+      if (voiceMode && !sending) {
         // Keep anything already heard so an unexpected stop never loses speech.
         if (text) {
           finalText = text + " ";
@@ -1434,7 +1455,7 @@
           updateInterim();
         }
         window.setTimeout(function () {
-          if (voiceMode && !botSpeaking && !listening && !sending) {
+          if (voiceMode && !listening && !sending) {
             startListening(!!text);
           }
         }, 300);

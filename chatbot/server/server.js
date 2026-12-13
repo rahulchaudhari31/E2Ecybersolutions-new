@@ -5,6 +5,7 @@ import cors from "cors";
 import dotenv from "dotenv";
 import company from "./company.js";
 import { answerFromContent } from "./content-answers.js";
+import { detectLanguage } from "./language.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.join(__dirname, ".env") });
@@ -138,9 +139,11 @@ function buildSystemPrompt(lang, clientName) {
   return `You are the official virtual assistant for ${company.name}, a web development, digital marketing and creative agency.
 
 LANGUAGE
-- Reply only in ${languageName}.
-- Always answer in the visitor's selected language. If the visitor switches language, follow their switch.
-- Use natural, accurate spelling and grammar. For Marathi and Hindi, use Devanagari script only.
+- Always reply in the SAME language as the visitor's latest message, even if the interface or earlier messages were in a different language.
+- If the latest message is English, reply in English. If it is Hindi, reply in Hindi (Devanagari). If it is Marathi, reply in Marathi (Devanagari). If it is any other language, reply in that language.
+- Detect the language from the visitor's message itself, not from the interface. The interface hint is "${languageName}"; use it only when the message is too short or ambiguous.
+- Use natural, accurate spelling and grammar. For Hindi and Marathi, use Devanagari script only.
+- Always write the company name exactly as "E2E Cyber Solutions" in Latin letters, even in Hindi or Marathi replies. Never transliterate the company name.
 ${visitor}
 STYLE
 - Be professional, warm and helpful.
@@ -276,22 +279,24 @@ app.post("/api/chat", rateLimit, async (req, res) => {
     });
   }
 
+  const detectedLang = detectLanguage(lastUserText(cleanMessages), language);
+
   if (!GEMINI_API_KEY) {
     return res.json({
-      reply: answerFromContent(lastUserText(cleanMessages), language, clientName),
-      lang: language,
+      reply: answerFromContent(lastUserText(cleanMessages), detectedLang, clientName),
+      lang: detectedLang,
       fallback: true,
     });
   }
 
   try {
-    const reply = await callGemini(cleanMessages, language, clientName);
-    return res.json({ reply, lang: language });
+    const reply = await callGemini(cleanMessages, detectedLang, clientName);
+    return res.json({ reply, lang: detectedLang });
   } catch (error) {
     console.error("[chatbot] Gemini error:", error.message);
     return res.json({
-      reply: answerFromContent(lastUserText(cleanMessages), language, clientName),
-      lang: language,
+      reply: answerFromContent(lastUserText(cleanMessages), detectedLang, clientName),
+      lang: detectedLang,
       fallback: true,
     });
   }

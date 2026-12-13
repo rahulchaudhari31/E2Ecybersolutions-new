@@ -1115,10 +1115,44 @@
   input.addEventListener("pointerdown", stopListeningForTyping);
 
   /* ---------------- Speech output ---------------- */
+  var MR_SPEECH_SET = new Set(
+    "आहे आहेत आहोत आणि तुम्ही तुम्हाला तुमचा तुमची आम्ही आमच्या आमचे मी मला काय कसे कशी कसा नाही होते होता करतो करते देतो देतात आपण येथे मध्ये साठी पण खूप जास्त कमी बद्दल कोणत्या कोणते किती मिळवा मिळवायचे करू शकता शकतो झाले सांगा हवे हवी हवा ची चा चे कृपया किंवा नंतर आता आज".split(
+      /\s+/
+    )
+  );
+  var HI_SPEECH_SET = new Set(
+    "है हैं हूँ हूं और आप आपकी आपका आपको हम हमारी हमारा हमें मैं मुझे क्या कैसे कैसी कैसा नहीं में के की का को से यह ये वह वो करते करता करती देते देता देती बहुत अधिक बारे कौन कितना कितनी चाहिए सकते सकता सकती करें दें बताओ बताइए कृपया".split(
+      /\s+/
+    )
+  );
+
+  function detectDevanagariLang(text) {
+    var value = String(text || "");
+    if (!/[\u0900-\u097F]/.test(value)) return null;
+    var tokens = value.split(/[^\u0900-\u097F]+/);
+    var mr = 0;
+    var hi = 0;
+    for (var i = 0; i < tokens.length; i += 1) {
+      var word = tokens[i];
+      if (!word) continue;
+      if (MR_SPEECH_SET.has(word)) mr += 1;
+      if (HI_SPEECH_SET.has(word)) hi += 1;
+    }
+    mr += (value.match(/[ळऱ]/g) || []).length * 4;
+    if (mr > hi) return "mr";
+    if (hi > mr) return "hi";
+    return null;
+  }
+
   function detectSpeechLang(text, selectedLang) {
-    if (/[\u0900-\u097F]/.test(String(text || ""))) {
+    var value = String(text || "");
+    if (/[\u0900-\u097F]/.test(value)) {
+      var detected = detectDevanagariLang(value);
+      if (detected === "mr") return "mr-IN";
+      if (detected === "hi") return "hi-IN";
       return selectedLang === "mr" ? "mr-IN" : "hi-IN";
     }
+    if (/[A-Za-z]/.test(value)) return "en-GB";
     return SPEECH_LANG[selectedLang] || "en-IN";
   }
 

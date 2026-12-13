@@ -1353,15 +1353,17 @@
       updateListeningUi(false);
 
       var text = (finalText + " " + interimValue).trim();
-      finalText = "";
-      interimValue = "";
 
       if (pendingSend) {
         pendingSend = false;
+        finalText = "";
+        interimValue = "";
         if (text) {
           sendMessage(text);
         } else if (voiceMode && !botSpeaking) {
-          window.setTimeout(startListening, 250);
+          window.setTimeout(function () {
+            startListening();
+          }, 250);
         }
         return;
       }
@@ -1372,9 +1374,15 @@
       }
 
       if (voiceMode && !botSpeaking && !sending) {
+        // Keep anything already heard so an unexpected stop never loses speech.
+        if (text) {
+          finalText = text + " ";
+          interimValue = "";
+          updateInterim();
+        }
         window.setTimeout(function () {
           if (voiceMode && !botSpeaking && !listening && !sending) {
-            startListening();
+            startListening(!!text);
           }
         }, 300);
       }

@@ -116,7 +116,7 @@
       langChanged:
         "Language changed to English. What would you like to know about {company}?",
       error:
-        "Sorry, I couldn't reach the assistant. Please try again, or call {phone} or email {email}.",
+        "Sorry, I don't have that information right now. Please get in touch with us on {phone} or email {email} and our team will be happy to help.",
       typing: "Assistant is typing",
       noticeLabel: "Notice",
     },
@@ -288,7 +288,7 @@
       langChanged:
         "\u092d\u093e\u0937\u093e \u092e\u0930\u093e\u0920\u0940\u092e\u0927\u094d\u092f\u0947 \u092c\u0926\u0932\u0932\u0940 \u0906\u0939\u0947. {company} \u092c\u0926\u094d\u0926\u0932 \u0906\u092a\u0932\u094d\u092f\u093e\u0932\u093e \u0915\u093e\u092f \u091c\u093e\u0923\u0942\u0928 \u0918\u094d\u092f\u093e\u092f\u091a\u0947 \u0906\u0939\u0947?",
       error:
-        "\u0915\u094d\u0937\u092e\u0938\u094d\u0935, \u092e\u0932\u093e \u0938\u0939\u093e\u092f\u094d\u092f\u0915\u093e\u0936\u0940 \u0938\u0902\u092a\u0930\u094d\u0915 \u0938\u093e\u0927\u0924\u093e \u0906\u0932\u093e \u0928\u093e\u0939\u0940. \u0915\u0943\u092a\u092f\u093e \u092a\u0941\u0928\u094d\u0939\u093e \u092a\u094d\u0930\u092f\u0924\u094d\u0928 \u0915\u0930\u093e, \u0915\u093f\u0902\u0935\u093e {phone} \u0935\u0930 \u0915\u0949\u0932 \u0915\u0930\u093e \u0915\u093f\u0902\u0935\u093e {email} \u0935\u0930 \u0908\u092e\u0947\u0932 \u0915\u0930\u093e.",
+        "\u0915\u094d\u0937\u092e\u0938\u094d\u0935, \u0939\u0940 \u092e\u093e\u0939\u093f\u0924\u0940 \u092e\u093e\u091d\u094d\u092f\u093e\u0915\u0921\u0947 \u0928\u093e\u0939\u0940. \u0915\u0943\u092a\u092f\u093e \u0906\u092e\u091a\u094d\u092f\u093e\u0936\u0940 {phone} \u0935\u0930 \u0915\u0949\u0932 \u0915\u0930\u093e \u0915\u093f\u0902\u0935\u093e {email} \u0935\u0930 \u0908\u092e\u0947\u0932 \u0915\u0930\u093e \u0906\u0923\u093f \u0906\u092e\u091a\u0940 \u091f\u0940\u092e \u0924\u0941\u092e\u094d\u0939\u093e\u0932\u093e \u092e\u0926\u0924 \u0915\u0930\u0947\u0932.",
       typing:
         "\u0938\u0939\u093e\u092f\u094d\u092f\u0915 \u091f\u093e\u0907\u092a \u0915\u0930\u0924 \u0906\u0939\u0947",
       noticeLabel: "\u0938\u0942\u091a\u0928\u093e",
@@ -344,7 +344,7 @@
       langChanged:
         "\u092d\u093e\u0937\u093e \u0939\u093f\u0902\u0926\u0940 \u092e\u0947\u0902 \u092c\u0926\u0932 \u0917\u0908 \u0939\u0948\u0964 {company} \u0915\u0947 \u092c\u093e\u0930\u0947 \u092e\u0947\u0902 \u0906\u092a \u0915\u094d\u092f\u093e \u091c\u093e\u0928\u0928\u093e \u091a\u093e\u0939\u0947\u0902\u0917\u0947?",
       error:
-        "\u0915\u094d\u0937\u092e\u093e \u0915\u0930\u0947\u0902, \u092e\u0948\u0902 \u0938\u0939\u093e\u092f\u0915 \u0924\u0915 \u0928\u0939\u0940\u0902 \u092a\u0939\u0941\u0901\u091a \u0938\u0915\u093e\u0964 \u0915\u0943\u092a\u092f\u093e \u092b\u093f\u0930 \u0938\u0947 \u092a\u094d\u0930\u092f\u093e\u0938 \u0915\u0930\u0947\u0902, \u092f\u093e {phone} \u092a\u0930 \u0915\u0949\u0932 \u0915\u0930\u0947\u0902 \u092f\u093e {email} \u092a\u0930 \u0908\u092e\u0947\u0932 \u0915\u0930\u0947\u0902\u0964",
+        "\u0915\u094d\u0937\u092e\u093e \u0915\u0930\u0947\u0902, \u092f\u0939 \u091c\u093e\u0928\u0915\u093e\u0930\u0940 \u092e\u0947\u0930\u0947 \u092a\u093e\u0938 \u0928\u0939\u0940\u0902 \u0939\u0948\u0964 \u0915\u0943\u092a\u092f\u093e \u0939\u092e\u0938\u0947 {phone} \u092a\u0930 \u0915\u0949\u0932 \u0915\u0930\u0947\u0902 \u092f\u093e {email} \u092a\u0930 \u0908\u092e\u0947\u0932 \u0915\u0930\u0947\u0902, \u0939\u092e\u093e\u0930\u0940 \u091f\u0940\u092e \u0906\u092a\u0915\u0940 \u092e\u0926\u0926 \u0915\u0930\u0947\u0917\u0940\u0964",
       typing:
         "\u0938\u0939\u093e\u092f\u0915 \u091f\u093e\u0907\u092a \u0915\u0930 \u0930\u0939\u093e \u0939\u0948",
       noticeLabel: "\u0938\u0942\u091a\u0928\u093e",
@@ -929,6 +929,24 @@
     }
   });
 
+  /* Public API so the site's own button (e.g. "Let's talk") can control
+     the widget now that the built-in launcher is hidden. */
+  window.E2EChatbot = {
+    open: function () {
+      openPanel({ focus: true });
+    },
+    close: function () {
+      closePanel({ focus: true });
+    },
+    toggle: function () {
+      if (isOpen) closePanel({ focus: true });
+      else openPanel({ focus: true });
+    },
+    isOpen: function () {
+      return isOpen;
+    },
+  };
+
   /* ---------------- Sending ---------------- */
   function setBusy(busy) {
     sendBtn.disabled = busy;
@@ -1141,7 +1159,7 @@
     var voice = pickVoice();
     if (voice) utterance.voice = voice;
     utterance.lang = voice && voice.lang ? voice.lang : SPEECH_LANG[lang] || "en-IN";
-    utterance.rate = 1;
+    utterance.rate = 1.15;
     utterance.pitch = 1;
     utterance.volume = 1;
 
@@ -1233,14 +1251,14 @@
           /* ignore */
         }
       }
-    }, 1300);
+    }, 2500);
   }
 
   function updateInterim() {
     interimText.textContent = (interimValue || finalText || "").slice(0, 140);
   }
 
-  function startListening() {
+  function startListening(keepText) {
     if (!voiceMode || botSpeaking || listening) return;
 
     if (!SpeechRecognition) {
@@ -1250,7 +1268,9 @@
       return;
     }
 
-    finalText = "";
+    if (!keepText) {
+      finalText = "";
+    }
     interimValue = "";
     pendingSend = false;
     suppressRestart = false;

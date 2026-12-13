@@ -5,13 +5,13 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#FAF5EC" />
-    <title>e2e Cyber Solutions — Creative Chaos | Web, Marketing &amp; Creative Agency Birmingham</title>
+    <title>e2e Cyber Solutions - Creative Chaos | Web, Marketing &amp; Creative Agency Birmingham</title>
     <meta
       name="description"
       content="e2e Cyber Solutions is an integrated web development, digital marketing and creative agency in Birmingham. Disruptive ideas, strategically executed."
     />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="e2e Cyber Solutions — Creative Chaos" />
+    <meta property="og:title" content="e2e Cyber Solutions - Creative Chaos" />
     <meta
       property="og:description"
       content="Web development, digital marketing and creative services from a Birmingham agency with digital at its core."
@@ -22,7 +22,7 @@
       href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,200..800&family=Caveat:wght@400..700&family=Inter:wght@300..700&display=swap"
       rel="stylesheet"
     />
-    <script type="module" crossorigin src="/assets/index-CPl6Dt3X.js"></script>
+    <script type="module" crossorigin src="/assets/index-CfLOacI4.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-BNzp6YPB.js">
     <link rel="modulepreload" crossorigin href="/assets/react-RBTaTGGw.js">
     <link rel="modulepreload" crossorigin href="/assets/gsap-984pP36T.js">
@@ -33,5 +33,24 @@
   </head>
   <body>
     <div id="root"></div>
+
+    <!-- AI chatbot widget (config must load before chatbot.js) -->
+    <script>
+      window.CHATBOT_CONFIG = {
+        apiUrl: /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname)
+          ? "http://localhost:8787/api/chat"
+          : "https://YOUR-CHATBOT-BACKEND.onrender.com/api/chat",
+        botName: "E2E Assistant",
+        company: {
+          name: "E2E Cyber Solutions",
+          phone: "0121 271 0369",
+          email: "info@e2ecybersolutions.com",
+        },
+        autoOpen: false,
+        autoOpenDelay: 1500,
+      };
+    </script>
+    <link rel="stylesheet" href="/chatbot/web/chatbot.css" />
+    <script src="/chatbot/web/chatbot.js" defer></script>
   </body>
 </html>

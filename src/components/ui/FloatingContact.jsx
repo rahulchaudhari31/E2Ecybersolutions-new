@@ -54,6 +54,24 @@ export default function FloatingContact() {
             transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
             className="flex flex-col items-end gap-2"
           >
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                if (typeof window !== "undefined" && window.E2EChatbot?.open) {
+                  window.E2EChatbot.open();
+                }
+              }}
+              className="group flex items-center gap-3 rounded-full border border-ink/10 bg-cream py-1 pl-4 pr-1 shadow-soft transition-colors hover:border-pink/30"
+            >
+              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink/70">
+                Chat with us
+              </span>
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-pink text-cream transition-transform group-hover:scale-105">
+                <Icon name="Sparkles" className="h-4 w-4" strokeWidth={2} />
+              </span>
+            </button>
+
             <a
               href={site.whatsappHref}
               target="_blank"
@@ -87,21 +105,22 @@ export default function FloatingContact() {
 
       <button
         type="button"
-        onClick={() => setOpen((value) => !value)}
-        aria-expanded={open}
-        aria-controls="floating-contact-actions"
-        aria-label={
-          open ? "Close contact options" : "Let's talk — open contact options"
-        }
+        onClick={() => {
+          setOpen(false);
+          if (typeof window !== "undefined" && window.E2EChatbot?.open) {
+            window.E2EChatbot.open();
+          }
+        }}
+        aria-label="Let's talk — open chat"
         className="group flex h-14 items-center gap-2 rounded-full bg-pink px-4 text-cream shadow-pink transition-all hover:bg-pink-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sunshine focus-visible:ring-offset-2 focus-visible:ring-offset-cream"
       >
         <Icon
-          name={open ? "X" : "MessageCircle"}
+          name="MessageCircle"
           className="h-5 w-5 transition-transform group-hover:rotate-6"
           strokeWidth={2.2}
         />
         <span className="hidden text-[10px] font-bold uppercase tracking-[0.16em] sm:inline">
-          {open ? "Close" : "Let's talk"}
+          Let's talk
         </span>
       </button>
     </div>,

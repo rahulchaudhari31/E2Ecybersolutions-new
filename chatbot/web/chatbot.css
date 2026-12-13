@@ -180,20 +180,36 @@
 }
 
 .cb-avatar {
+  position: relative;
   flex: 0 0 auto;
   width: 38px;
   height: 38px;
   display: grid;
   place-items: center;
   border-radius: 12px;
-  background: rgba(15, 168, 143, 0.18);
-  border: 1px solid rgba(124, 231, 201, 0.4);
-  color: #7ce7c9;
+  background: #cc0066;
+  color: #faf5ec;
+  box-shadow: 0 10px 24px -12px rgba(204, 0, 102, 0.85);
 }
 
-.cb-avatar svg {
-  width: 21px;
-  height: 21px;
+.cb-logo-text {
+  font-family: "Bricolage Grotesque", var(--cb-font);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: #faf5ec;
+}
+
+.cb-logo-dot {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ffc83d;
+  box-shadow: 0 0 0 2px #12294a;
 }
 
 .cb-brand-text {
@@ -232,6 +248,7 @@
   display: flex;
   align-items: center;
   gap: 4px;
+  margin-left: auto;
 }
 
 .cb-icon-btn {

@@ -461,11 +461,8 @@
     '" tabindex="-1">' +
     '<header class="cb-header">' +
     '<div class="cb-avatar" aria-hidden="true">' +
-    ICONS.bot +
-    "</div>" +
-    '<div class="cb-brand-text">' +
-    '<div class="cb-name"></div>' +
-    '<div class="cb-status"><span class="cb-status-dot" aria-hidden="true"></span><span class="cb-status-text">Online</span></div>' +
+    '<span class="cb-logo-text">e2e</span>' +
+    '<span class="cb-logo-dot" aria-hidden="true"></span>' +
     "</div>" +
     '<div class="cb-header-actions">' +
     '<button type="button" class="cb-icon-btn" id="cb-lang-btn" aria-label="Change language">' +
@@ -535,7 +532,6 @@
   var speakerBtn = root.querySelector("#cb-speaker-btn");
   var langBtn = root.querySelector("#cb-lang-btn");
   var closeBtn = root.querySelector("#cb-close-btn");
-  var nameEl = root.querySelector(".cb-name");
 
   /* ---------------- Helpers ---------------- */
   function cleanName(value) {
@@ -617,7 +613,6 @@
 
   /* ---------------- Static labels ---------------- */
   function applyStaticStrings() {
-    nameEl.textContent = config.botName;
     setText(langTitle, t("langQuestion"));
     setText(langSub, t("langSub"));
     setText(
@@ -626,7 +621,6 @@
         ? t("langFoot") + " " + t("voiceAutoNote")
         : t("langFoot")
     );
-    setText(root.querySelector(".cb-status-text"), t("onlineStatus"));
 
     var labelKeys = {
       en: { native: "englishNative", label: "englishLabel" },
@@ -727,6 +721,13 @@
     var node = buildMessage(role, text, true);
     log.appendChild(node);
     scrollToBottom();
+
+    if (role === "model" && speakerOn && synth) {
+      speak(text, function () {
+        if (voiceMode) startListening();
+      });
+    }
+
     return node;
   }
 
@@ -847,7 +848,6 @@
       chipsHidden = false;
       removeSession(STORE.chips);
       renderChips();
-      afterReply(ack);
     } else {
       hideChips();
       requestReply();
@@ -918,8 +918,6 @@
       maybeStartVoice();
     }
   });
-
-  panel.addEventListener("pointerdown", maybeStartVoice);
 
   closeBtn.addEventListener("click", function () {
     closePanel({ focus: true });
@@ -1017,7 +1015,6 @@
 
       var reply = String(data.reply).trim().slice(0, 4000);
       addMessage("model", reply);
-      afterReply(reply);
     } catch (error) {
       removeTyping();
       addNotice(t("error"));
@@ -1025,18 +1022,6 @@
     } finally {
       sending = false;
       setBusy(false);
-    }
-  }
-
-  function afterReply(reply) {
-    var resume = function () {
-      if (voiceMode) startListening();
-    };
-
-    if (speakerOn && synth) {
-      speak(reply, resume);
-    } else {
-      window.setTimeout(resume, 250);
     }
   }
 
@@ -1068,61 +1053,105 @@
   });
 
   input.addEventListener("keydown", function (event) {
+    stopListeningForTyping();
     if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();
       sendMessage(input.value);
     }
   });
 
+  function stopListeningForTyping() {
+    if (voiceMode) abortRecognition();
+  }
+
+  input.addEventListener("pointerdown", stopListeningForTyping);
+
   /* ---------------- Speech output ---------------- */
-  function pickVoice() {
+  function detectSpeechLang(text, selectedLang) {
+    if (/[\u0900-\u097F]/.test(String(text || ""))) {
+      return selectedLang === "mr" ? "mr-IN" : "hi-IN";
+    }
+    return SPEECH_LANG[selectedLang] || "en-IN";
+  }
+
+  var speechToken = 0;
+
+  function normVoiceLang(voice) {
+    return String(voice.lang || "").replace("_", "-").toLowerCase();
+  }
+
+  function scoreVoice(voice, base, target) {
+    var value = normVoiceLang(voice);
+    var name = String(voice.name || "").toLowerCase();
+    var score = 0;
+
+    if (value === target) score += 100;
+    else if (value === base + "-in") score += 70;
+    else if (value.indexOf(base + "-") === 0) score += 60;
+
+    if (name.indexOf("google") >= 0) score += 25;
+    if (/natural|neural|premium|enhanced/.test(name)) score += 20;
+    if (voice.localService === false) score += 6;
+    if (name.indexOf("female") >= 0) score += 2;
+
+    return score;
+  }
+
+  function pickVoice(targetLang) {
     if (!synth) return null;
     var voices = synth.getVoices() || [];
     if (!voices.length) return null;
 
-    var target = (SPEECH_LANG[lang] || "en-IN").toLowerCase();
+    var target = String(targetLang || SPEECH_LANG[lang] || "en-IN").toLowerCase();
     var base = target.split("-")[0];
 
-    function norm(voice) {
-      return String(voice.lang || "").replace("_", "-").toLowerCase();
-    }
-
-    var exact = voices.find(function (voice) {
-      return norm(voice) === target;
+    var candidates = voices.filter(function (voice) {
+      var value = normVoiceLang(voice);
+      if (base === "hi" || base === "mr") {
+        return value.indexOf("hi") === 0 || value.indexOf("mr") === 0;
+      }
+      return value.indexOf(base) === 0;
     });
-    if (exact) return exact;
 
-    var sameBase = voices.filter(function (voice) {
-      var value = norm(voice);
-      return value === base || value.indexOf(base + "-") === 0;
+    if (!candidates.length) return null;
+
+    var best = null;
+    var bestScore = -1;
+    candidates.forEach(function (voice) {
+      var score = scoreVoice(voice, base, target);
+      if (score > bestScore) {
+        bestScore = score;
+        best = voice;
+      }
     });
-    if (sameBase.length) {
-      var india = sameBase.find(function (voice) {
-        return norm(voice) === base + "-in";
-      });
-      return india || sameBase[0];
+
+    return best;
+  }
+
+  function ensureVoices(callback) {
+    if (!synth) {
+      callback();
+      return;
+    }
+    if ((synth.getVoices() || []).length) {
+      callback();
+      return;
     }
 
-    if (base === "mr") {
-      var hindi = voices.find(function (voice) {
-        return norm(voice).indexOf("hi") === 0;
-      });
-      if (hindi) return hindi;
-    }
+    var done = false;
+    var finish = function () {
+      if (done) return;
+      done = true;
+      synth.onvoiceschanged = null;
+      callback();
+    };
 
-    return (
-      voices.find(function (voice) {
-        return norm(voice) === "en-in";
-      }) ||
-      voices.find(function (voice) {
-        return norm(voice).indexOf("en") === 0;
-      }) ||
-      voices[0] ||
-      null
-    );
+    synth.onvoiceschanged = finish;
+    window.setTimeout(finish, 700);
   }
 
   function stopSpeaking() {
+    speechToken += 1;
     if (activeUtterance) {
       activeUtterance.onend = null;
       activeUtterance.onerror = null;
@@ -1156,31 +1185,38 @@
       abortRecognition();
     }
 
+    var token = speechToken;
     botSpeaking = true;
-    var utterance = new SpeechSynthesisUtterance(cleaned);
-    var voice = pickVoice();
-    if (voice) utterance.voice = voice;
-    utterance.lang = voice && voice.lang ? voice.lang : SPEECH_LANG[lang] || "en-IN";
-    utterance.rate = 1.15;
-    utterance.pitch = 1;
-    utterance.volume = 1;
 
-    var finish = function () {
-      if (activeUtterance !== utterance) return;
-      activeUtterance = null;
-      botSpeaking = false;
-      if (onDone) onDone();
-    };
+    ensureVoices(function () {
+      if (token !== speechToken) return;
 
-    utterance.onend = finish;
-    utterance.onerror = finish;
-    activeUtterance = utterance;
+      var utterance = new SpeechSynthesisUtterance(cleaned);
+      var targetLang = detectSpeechLang(cleaned, lang);
+      var voice = pickVoice(targetLang);
+      if (voice) utterance.voice = voice;
+      utterance.lang = voice && voice.lang ? voice.lang : targetLang;
+      utterance.rate = 1.7;
+      utterance.pitch = 1;
+      utterance.volume = 1;
 
-    try {
-      synth.speak(utterance);
-    } catch (error) {
-      finish();
-    }
+      var finish = function () {
+        if (activeUtterance !== utterance) return;
+        activeUtterance = null;
+        botSpeaking = false;
+        if (onDone) onDone();
+      };
+
+      utterance.onend = finish;
+      utterance.onerror = finish;
+      activeUtterance = utterance;
+
+      try {
+        synth.speak(utterance);
+      } catch (error) {
+        finish();
+      }
+    });
   }
 
   speakerBtn.addEventListener("click", function () {

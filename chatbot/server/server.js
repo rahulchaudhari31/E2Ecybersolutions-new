@@ -132,6 +132,12 @@ function buildSystemPrompt(lang, clientName) {
   ].join("\n");
 
   const languageName = LANGUAGES[lang] || LANGUAGES.en;
+  const scriptRule =
+    lang === "hi"
+      ? "The visitor's latest message is Hindi (it may be written in Roman letters). Reply ONLY in Hindi using Devanagari script. Never write Hindi words in Roman/Hinglish letters."
+      : lang === "mr"
+        ? "The visitor's latest message is Marathi (it may be written in Roman letters). Reply ONLY in Marathi using Devanagari script. Never write Marathi words in Roman/Hinglish letters."
+        : "If the visitor's latest message is English, reply in English. If it is clearly Hindi or Marathi (even in Roman letters), reply in that language using Devanagari script.";
   const visitor = clientName
     ? `\nVISITOR\n- The visitor's name is "${clientName}". Address them by name once near the start and occasionally afterwards.\n`
     : "";
@@ -139,10 +145,9 @@ function buildSystemPrompt(lang, clientName) {
   return `You are the official virtual assistant for ${company.name}, a web development, digital marketing and creative agency.
 
 LANGUAGE
-- Always reply in the SAME language as the visitor's latest message, even if the interface or earlier messages were in a different language.
-- If the latest message is English, reply in English. If it is Hindi, reply in Hindi (Devanagari). If it is Marathi, reply in Marathi (Devanagari). If it is any other language, reply in that language.
-- Detect the language from the visitor's message itself, not from the interface. The interface hint is "${languageName}"; use it only when the message is too short or ambiguous.
-- Use natural, accurate spelling and grammar. For Hindi and Marathi, use Devanagari script only.
+- ${scriptRule}
+- The interface hint is "${languageName}"; use it only when the message is too short or ambiguous.
+- Use natural, accurate spelling and grammar.
 - Always write the company name exactly as "E2E Cyber Solutions" in Latin letters, even in Hindi or Marathi replies. Never transliterate the company name.
 ${visitor}
 STYLE

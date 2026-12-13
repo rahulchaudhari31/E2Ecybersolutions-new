@@ -1392,43 +1392,6 @@
       });
   }
 
-  var BRAND_PATTERN = /\b(E2E Cyber Solutions|e2e World|E2E)\b/gi;
-
-  function buildSpeechSegments(text, targetLang) {
-    var base = String(targetLang).split("-")[0];
-    if (base === "en") {
-      return [{ text: text, lang: targetLang, english: true }];
-    }
-    var pieces = [];
-    var lastIndex = 0;
-    var match;
-    BRAND_PATTERN.lastIndex = 0;
-    while ((match = BRAND_PATTERN.exec(text))) {
-      if (match.index > lastIndex) {
-        pieces.push({ text: text.slice(lastIndex, match.index), english: false });
-      }
-      pieces.push({ text: match[0], english: true });
-      lastIndex = match.index + match[0].length;
-    }
-    if (lastIndex < text.length) {
-      pieces.push({ text: text.slice(lastIndex), english: false });
-    }
-    var segments = [];
-    for (var i = 0; i < pieces.length; i += 1) {
-      var value = pieces[i].text.trim();
-      if (!value) continue;
-      segments.push({
-        text: value,
-        lang: pieces[i].english ? "en-GB" : targetLang,
-        english: !!pieces[i].english,
-      });
-    }
-    if (!segments.length) {
-      segments.push({ text: text, lang: targetLang, english: false });
-    }
-    return segments;
-  }
-
   function speak(text, onDone) {
     var cleaned = stripMarkdown(text);
     if (!cleaned) {
@@ -1455,13 +1418,17 @@
       if (token !== speechToken) return;
 
       var targetLang = detectSpeechLang(cleaned, lang);
-      var segments = buildSpeechSegments(cleaned, targetLang);
-      var index = 0;
-      var finished = false;
+      var base = String(targetLang).split("-")[0];
+      var utterance = new SpeechSynthesisUtterance(cleaned);
+      var voice = pickVoice(targetLang);
+      if (voice) utterance.voice = voice;
+      utterance.lang = voice && voice.lang ? voice.lang : targetLang;
+      utterance.rate = base === "hi" || base === "mr" ? 0.95 : 1.05;
+      utterance.pitch = 1;
+      utterance.volume = 1;
 
       var finish = function () {
-        if (finished) return;
-        finished = true;
+        if (activeUtterance !== utterance) return;
         if (speakListenTimer) {
           window.clearTimeout(speakListenTimer);
           speakListenTimer = null;
@@ -1473,48 +1440,17 @@
         if (onDone) onDone();
       };
 
-      var speakNext = function () {
-        if (token !== speechToken || finished) return;
-        if (index >= segments.length) {
-          finish();
-          return;
-        }
-        var segment = segments[index];
-        index += 1;
-
-        var utterance = new SpeechSynthesisUtterance(segment.text);
-        var base = String(segment.lang).split("-")[0];
-        var voice = pickVoice(segment.lang);
-        if (voice) utterance.voice = voice;
-        utterance.lang = voice && voice.lang ? voice.lang : segment.lang;
-        utterance.rate = segment.english
-          ? 1.7
-          : base === "hi" || base === "mr"
-            ? 1.1
-            : 1.7;
-        utterance.pitch = 1;
-        utterance.volume = 1;
-
-        utterance.onend = function () {
-          if (token !== speechToken) return;
-          speakNext();
-        };
-        utterance.onerror = function () {
-          if (token !== speechToken) return;
-          speakNext();
-        };
-
-        activeUtterance = utterance;
-        try {
-          synth.speak(utterance);
-        } catch (error) {
-          speakNext();
-        }
-      };
-
+      utterance.onend = finish;
+      utterance.onerror = finish;
+      activeUtterance = utterance;
       setSpeaking(true);
-      if (voiceMode) startEchoWatch();
-      speakNext();
+
+      try {
+        synth.speak(utterance);
+        if (voiceMode) startEchoWatch();
+      } catch (error) {
+        finish();
+      }
     });
   }
 

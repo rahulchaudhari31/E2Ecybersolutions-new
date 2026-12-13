@@ -7,6 +7,16 @@ const LANGUAGES = {
   hi: "Hindi written in Devanagari script",
 };
 
+function getGeminiApiKey() {
+  return (
+    process.env.GEMINI_API_KEY ||
+    process.env.google_gemini_api ||
+    process.env.GOOGLE_GEMINI_API ||
+    process.env.GEMINI_KEY ||
+    ""
+  );
+}
+
 function cleanClientName(value) {
   return String(value || "")
     .replace(/[\u0000-\u001f\u007f]/g, " ")
@@ -88,7 +98,7 @@ function normaliseMessages(input) {
 }
 
 async function callGemini(messages, lang, clientName) {
-  const apiKey = process.env.GEMINI_API_KEY || "";
+  const apiKey = getGeminiApiKey();
   const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
   const apiBase =
     (process.env.GEMINI_API_BASE || "https://generativelanguage.googleapis.com").replace(
@@ -193,7 +203,7 @@ export default async function handler(req, res) {
     send(res, 200, {
       status: "ok",
       model: process.env.GEMINI_MODEL || "gemini-3.5-flash-lite",
-      hasKey: Boolean(process.env.GEMINI_API_KEY),
+      hasKey: Boolean(getGeminiApiKey()),
     });
     return;
   }
@@ -232,7 +242,7 @@ export default async function handler(req, res) {
     return;
   }
 
-  if (!process.env.GEMINI_API_KEY) {
+  if (!getGeminiApiKey()) {
     send(res, 200, {
       reply: answerFromContent(lastUserText(cleanMessages), language, clientName),
       lang: language,

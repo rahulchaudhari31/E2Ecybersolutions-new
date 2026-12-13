@@ -14,7 +14,12 @@ const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 const GEMINI_API_BASE =
   process.env.GEMINI_API_BASE?.replace(/\/+$/, "") ||
   "https://generativelanguage.googleapis.com";
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY || "";
+const GEMINI_API_KEY =
+  process.env.GEMINI_API_KEY ||
+  process.env.google_gemini_api ||
+  process.env.GOOGLE_GEMINI_API ||
+  process.env.GEMINI_KEY ||
+  "";
 
 const LANGUAGES = {
   en: "English",

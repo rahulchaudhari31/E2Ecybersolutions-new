@@ -24,3 +24,4 @@ Thumbs.db
 
 # Generated chatbot web copy (source lives in chatbot/web)
 public/chatbot/
+.vercel

@@ -989,6 +989,41 @@
     return messages.slice(start).slice(-12);
   }
 
+  function fetchReply(payload) {
+    var controller =
+      typeof AbortController !== "undefined" ? new AbortController() : null;
+    var timer = controller
+      ? window.setTimeout(function () {
+          controller.abort();
+        }, 12000)
+      : null;
+
+    return fetch(config.apiUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      signal: controller ? controller.signal : undefined,
+    })
+      .then(function (response) {
+        return response
+          .json()
+          .catch(function () {
+            return null;
+          })
+          .then(function (data) {
+            if (timer) window.clearTimeout(timer);
+            if (!response.ok || !data || !data.reply) {
+              throw new Error("bad_response");
+            }
+            return String(data.reply).trim().slice(0, 4000);
+          });
+      })
+      .catch(function (error) {
+        if (timer) window.clearTimeout(timer);
+        throw error;
+      });
+  }
+
   async function requestReply() {
     if (sending) return;
     sending = true;
@@ -1001,33 +1036,39 @@
       name: clientName || "",
     };
 
+    var reply = null;
     try {
-      var response = await fetch(config.apiUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-
-      var data = await response.json().catch(function () {
-        return null;
-      });
-
-      removeTyping();
-
-      if (!response.ok || !data || !data.reply) {
-        throw new Error("bad_response");
-      }
-
-      var reply = String(data.reply).trim().slice(0, 4000);
-      addMessage("model", reply);
+      reply = await fetchReply(payload);
     } catch (error) {
-      removeTyping();
-      addNotice(t("error"));
-      stopVoiceMode();
-    } finally {
-      sending = false;
-      setBusy(false);
+      reply = null;
     }
+
+    if (!reply) {
+      try {
+        await new Promise(function (resolve) {
+          window.setTimeout(resolve, 700);
+        });
+        reply = await fetchReply(payload);
+      } catch (error) {
+        reply = null;
+      }
+    }
+
+    removeTyping();
+
+    if (reply) {
+      addMessage("model", reply);
+    } else {
+      addNotice(t("error"));
+      if (voiceMode) {
+        window.setTimeout(function () {
+          if (voiceMode && !listening && !botSpeaking && !sending) startListening();
+        }, 400);
+      }
+    }
+
+    sending = false;
+    setBusy(false);
   }
 
   function sendMessage(rawText) {

@@ -88,7 +88,7 @@ function normaliseMessages(input) {
 
 async function callGemini(messages, lang, clientName) {
   const apiKey = process.env.GEMINI_API_KEY || "";
-  const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+  const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
   const apiBase =
     (process.env.GEMINI_API_BASE || "https://generativelanguage.googleapis.com").replace(
       /\/+$/,
@@ -98,7 +98,7 @@ async function callGemini(messages, lang, clientName) {
   const url = `${apiBase}/v1beta/models/${encodeURIComponent(model)}:generateContent`;
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 25_000);
+  const timeout = setTimeout(() => controller.abort(), 9_000);
 
   try {
     const response = await fetch(url, {
@@ -154,6 +154,22 @@ async function callGemini(messages, lang, clientName) {
   }
 }
 
+function fallbackReply(lang, clientName) {
+  const nameEn = clientName ? `, ${clientName}` : "";
+  const phone = company.phone;
+  const email = company.email;
+
+  if (lang === "hi") {
+    return `${clientName ? clientName + " जी, " : ""}धन्यवाद! हम तीन क्षेत्रों में काम करते हैं। डिज़ाइन और डेवलपमेंट: वेब डेवलपमेंट, वेब डिज़ाइन, मोबाइल ऐप, ईकॉमर्स, CMS, वर्डप्रेस और वेबसाइट मैनेजमेंट। डिजिटल मार्केटिंग: SEO, PPC, सोशल मीडिया, ईमेल, एनालिटिक्स और डिजिटल स्ट्रैटेजी। क्रिएटिव: ब्रांडिंग, कंटेंट राइटिंग, ग्राफ़िक डिज़ाइन और वीडियो प्रोडक्शन। फ्री कोटेशन के लिए ${phone} पर कॉल करें या ${email} पर ईमेल करें।`;
+  }
+
+  if (lang === "mr") {
+    return `${clientName ? clientName + ", " : ""}धन्यवाद! आम्ही तीन क्षेत्रांमध्ये काम करतो. डिझाइन आणि डेव्हलपमेंट: वेब डेव्हलपमेंट, वेब डिझाइन, मोबाइल अ‍ॅप, ईकॉमर्स, CMS, वर्डप्रेस आणि वेबसाइट मॅनेजमेंट. डिजिटल मार्केटिंग: SEO, PPC, सोशल मीडिया, ईमेल, अ‍ॅनालिटिक्स आणि डिजिटल स्ट्रॅटेजी. क्रिएटिव्ह: ब्रँडिंग, कंटेंट रायटिंग, ग्राफिक डिझाइन आणि व्हिडिओ प्रोडक्शन. मोफत कोटेशनसाठी ${phone} वर कॉल करा किंवा ${email} वर ईमेल करा.`;
+  }
+
+  return `Thanks${nameEn}! We work across three areas. Design and Development: web development, web design, mobile apps, ecommerce, CMS, WordPress and website management. Digital Marketing: SEO, PPC, social media, email, analytics and digital strategy. Creative: branding, content writing, graphic design and video production. For a free quote or a quick chat, call ${phone} or email ${email}.`;
+}
+
 async function readBody(req) {
   const chunks = [];
   for await (const chunk of req) {
@@ -178,6 +194,15 @@ export default async function handler(req, res) {
   if (req.method === "OPTIONS") {
     res.statusCode = 204;
     res.end();
+    return;
+  }
+
+  if (req.method === "GET") {
+    send(res, 200, {
+      status: "ok",
+      model: process.env.GEMINI_MODEL || "gemini-3.5-flash-lite",
+      hasKey: Boolean(process.env.GEMINI_API_KEY),
+    });
     return;
   }
 
@@ -216,12 +241,10 @@ export default async function handler(req, res) {
   }
 
   if (!process.env.GEMINI_API_KEY) {
-    send(res, 503, {
-      error: {
-        code: "not_configured",
-        message:
-          "The assistant is not configured yet. Please call 0121 271 0369 or email info@e2ecybersolutions.com.",
-      },
+    send(res, 200, {
+      reply: fallbackReply(language, clientName),
+      lang: language,
+      fallback: true,
     });
     return;
   }
@@ -231,33 +254,10 @@ export default async function handler(req, res) {
     send(res, 200, { reply, lang: language });
   } catch (error) {
     console.error("[chatbot] Gemini error:", error.message);
-
-    if (error.name === "AbortError") {
-      send(res, 504, {
-        error: {
-          code: "timeout",
-          message: "The assistant took too long to reply. Please try again.",
-        },
-      });
-      return;
-    }
-
-    if (error.status === 429) {
-      send(res, 429, {
-        error: {
-          code: "upstream_rate_limited",
-          message: "The assistant is busy right now. Please try again in a moment.",
-        },
-      });
-      return;
-    }
-
-    send(res, 502, {
-      error: {
-        code: "upstream_error",
-        message:
-          "The assistant is unavailable right now. Please try again, or call 0121 271 0369.",
-      },
+    send(res, 200, {
+      reply: fallbackReply(language, clientName),
+      lang: language,
+      fallback: true,
     });
   }
 }

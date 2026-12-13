@@ -4,6 +4,7 @@ import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
 import company from "./company.js";
+import { answerFromContent } from "./content-answers.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.join(__dirname, ".env") });
@@ -158,6 +159,13 @@ COMPANY FACTS
 ${facts}`;
 }
 
+function lastUserText(messages) {
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    if (messages[index].role === "user") return messages[index].text;
+  }
+  return "";
+}
+
 function normaliseMessages(input) {
   if (!Array.isArray(input)) return null;
 
@@ -264,12 +272,10 @@ app.post("/api/chat", rateLimit, async (req, res) => {
   }
 
   if (!GEMINI_API_KEY) {
-    return res.status(503).json({
-      error: {
-        code: "not_configured",
-        message:
-          "The assistant is not configured yet. Please call 0121 271 0369 or email info@e2ecybersolutions.com.",
-      },
+    return res.json({
+      reply: answerFromContent(lastUserText(cleanMessages), language, clientName),
+      lang: language,
+      fallback: true,
     });
   }
 
@@ -278,31 +284,10 @@ app.post("/api/chat", rateLimit, async (req, res) => {
     return res.json({ reply, lang: language });
   } catch (error) {
     console.error("[chatbot] Gemini error:", error.message);
-
-    if (error.name === "AbortError") {
-      return res.status(504).json({
-        error: {
-          code: "timeout",
-          message: "The assistant took too long to reply. Please try again.",
-        },
-      });
-    }
-
-    if (error.status === 429) {
-      return res.status(429).json({
-        error: {
-          code: "upstream_rate_limited",
-          message: "The assistant is busy right now. Please try again in a moment.",
-        },
-      });
-    }
-
-    return res.status(502).json({
-      error: {
-        code: "upstream_error",
-        message:
-          "The assistant is unavailable right now. Please try again, or call 0121 271 0369.",
-      },
+    return res.json({
+      reply: answerFromContent(lastUserText(cleanMessages), language, clientName),
+      lang: language,
+      fallback: true,
     });
   }
 });
@@ -335,6 +320,8 @@ app.listen(PORT, () => {
   console.log(`[chatbot] listening on http://localhost:${PORT}`);
   console.log(`[chatbot] model: ${GEMINI_MODEL}`);
   if (!GEMINI_API_KEY) {
-    console.warn("[chatbot] GEMINI_API_KEY is not set. /api/chat will return 503.");
+    console.warn(
+      "[chatbot] GEMINI_API_KEY is not set. /api/chat will answer from local content."
+    );
   }
 });

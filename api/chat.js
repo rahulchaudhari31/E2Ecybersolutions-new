@@ -1,4 +1,5 @@
 import company from "../chatbot/server/company.js";
+import { answerFromContent } from "../chatbot/server/content-answers.js";
 
 const LANGUAGES = {
   en: "English",
@@ -154,20 +155,11 @@ async function callGemini(messages, lang, clientName) {
   }
 }
 
-function fallbackReply(lang, clientName) {
-  const nameEn = clientName ? `, ${clientName}` : "";
-  const phone = company.phone;
-  const email = company.email;
-
-  if (lang === "hi") {
-    return `${clientName ? clientName + " जी, " : ""}धन्यवाद! हम तीन क्षेत्रों में काम करते हैं। डिज़ाइन और डेवलपमेंट: वेब डेवलपमेंट, वेब डिज़ाइन, मोबाइल ऐप, ईकॉमर्स, CMS, वर्डप्रेस और वेबसाइट मैनेजमेंट। डिजिटल मार्केटिंग: SEO, PPC, सोशल मीडिया, ईमेल, एनालिटिक्स और डिजिटल स्ट्रैटेजी। क्रिएटिव: ब्रांडिंग, कंटेंट राइटिंग, ग्राफ़िक डिज़ाइन और वीडियो प्रोडक्शन। फ्री कोटेशन के लिए ${phone} पर कॉल करें या ${email} पर ईमेल करें।`;
+function lastUserText(messages) {
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    if (messages[index].role === "user") return messages[index].text;
   }
-
-  if (lang === "mr") {
-    return `${clientName ? clientName + ", " : ""}धन्यवाद! आम्ही तीन क्षेत्रांमध्ये काम करतो. डिझाइन आणि डेव्हलपमेंट: वेब डेव्हलपमेंट, वेब डिझाइन, मोबाइल अ‍ॅप, ईकॉमर्स, CMS, वर्डप्रेस आणि वेबसाइट मॅनेजमेंट. डिजिटल मार्केटिंग: SEO, PPC, सोशल मीडिया, ईमेल, अ‍ॅनालिटिक्स आणि डिजिटल स्ट्रॅटेजी. क्रिएटिव्ह: ब्रँडिंग, कंटेंट रायटिंग, ग्राफिक डिझाइन आणि व्हिडिओ प्रोडक्शन. मोफत कोटेशनसाठी ${phone} वर कॉल करा किंवा ${email} वर ईमेल करा.`;
-  }
-
-  return `Thanks${nameEn}! We work across three areas. Design and Development: web development, web design, mobile apps, ecommerce, CMS, WordPress and website management. Digital Marketing: SEO, PPC, social media, email, analytics and digital strategy. Creative: branding, content writing, graphic design and video production. For a free quote or a quick chat, call ${phone} or email ${email}.`;
+  return "";
 }
 
 async function readBody(req) {
@@ -242,7 +234,7 @@ export default async function handler(req, res) {
 
   if (!process.env.GEMINI_API_KEY) {
     send(res, 200, {
-      reply: fallbackReply(language, clientName),
+      reply: answerFromContent(lastUserText(cleanMessages), language, clientName),
       lang: language,
       fallback: true,
     });
@@ -255,7 +247,7 @@ export default async function handler(req, res) {
   } catch (error) {
     console.error("[chatbot] Gemini error:", error.message);
     send(res, 200, {
-      reply: fallbackReply(language, clientName),
+      reply: answerFromContent(lastUserText(cleanMessages), language, clientName),
       lang: language,
       fallback: true,
     });

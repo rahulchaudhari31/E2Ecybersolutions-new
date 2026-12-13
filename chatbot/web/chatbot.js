@@ -1089,9 +1089,31 @@
       .trim();
   }
 
+  function isLikelyEcho(heard, spoken) {
+    var h = normalizeSpeechText(heard);
+    if (!h) return false;
+    if (spoken.indexOf(h) >= 0) return true;
+
+    var words = h.split(" ").filter(function (word) {
+      return word.length > 1;
+    });
+    if (!words.length) return true;
+
+    var hits = 0;
+    words.forEach(function (word) {
+      if (spoken.indexOf(word) >= 0) hits += 1;
+    });
+    return hits / words.length >= 0.6;
+  }
+
   var speechToken = 0;
   var speakListenTimer = null;
   var currentSpeechText = "";
+  var monitorStream = null;
+  var monitorCtx = null;
+  var monitorAnalyser = null;
+  var monitorRaf = null;
+  var echoUnavailable = false;
 
   function normVoiceLang(voice) {
     return String(voice.lang || "").replace("_", "-").toLowerCase();
@@ -1179,6 +1201,7 @@
       window.clearTimeout(speakListenTimer);
       speakListenTimer = null;
     }
+    stopEchoWatch();
     if (activeUtterance) {
       activeUtterance.onend = null;
       activeUtterance.onerror = null;
@@ -1193,6 +1216,105 @@
         /* ignore */
       }
     }
+  }
+
+  function stopEchoWatch() {
+    if (monitorRaf) {
+      window.cancelAnimationFrame(monitorRaf);
+      monitorRaf = null;
+    }
+    if (monitorCtx) {
+      try {
+        monitorCtx.close();
+      } catch (error) {
+        /* ignore */
+      }
+      monitorCtx = null;
+      monitorAnalyser = null;
+    }
+    if (monitorStream) {
+      monitorStream.getTracks().forEach(function (track) {
+        track.stop();
+      });
+      monitorStream = null;
+    }
+  }
+
+  function bargeIn() {
+    if (!botSpeaking) return;
+    stopSpeaking();
+    if (voiceMode) {
+      window.setTimeout(function () {
+        if (voiceMode && !listening && !botSpeaking) startListening();
+      }, 120);
+    }
+  }
+
+  function startEchoWatch() {
+    if (echoUnavailable || monitorStream || !voiceMode) return;
+    var media = navigator.mediaDevices;
+    if (!media || !media.getUserMedia) {
+      echoUnavailable = true;
+      return;
+    }
+    media
+      .getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      })
+      .then(function (stream) {
+        if (!botSpeaking || !voiceMode) {
+          stream.getTracks().forEach(function (track) {
+            track.stop();
+          });
+          return;
+        }
+        var Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) {
+          stream.getTracks().forEach(function (track) {
+            track.stop();
+          });
+          echoUnavailable = true;
+          return;
+        }
+        monitorStream = stream;
+        monitorCtx = new Ctx();
+        if (monitorCtx.state === "suspended" && monitorCtx.resume) monitorCtx.resume();
+        var source = monitorCtx.createMediaStreamSource(stream);
+        monitorAnalyser = monitorCtx.createAnalyser();
+        monitorAnalyser.fftSize = 1024;
+        source.connect(monitorAnalyser);
+        var data = new Uint8Array(monitorAnalyser.fftSize);
+        var loudFrames = 0;
+        var baseline = 0;
+        var frames = 0;
+        var tick = function () {
+          if (!monitorAnalyser) return;
+          monitorAnalyser.getByteTimeDomainData(data);
+          var sum = 0;
+          for (var i = 0; i < data.length; i += 1) {
+            var v = (data[i] - 128) / 128;
+            sum += v * v;
+          }
+          var rms = Math.sqrt(sum / data.length);
+          frames += 1;
+          if (frames <= 20) {
+            if (rms > baseline) baseline = rms;
+          } else {
+            var gate = Math.max(0.05, baseline * 2);
+            if (rms > gate) loudFrames += 1;
+            else loudFrames = 0;
+            if (loudFrames >= 15) {
+              bargeIn();
+              return;
+            }
+          }
+          monitorRaf = window.requestAnimationFrame(tick);
+        };
+        monitorRaf = window.requestAnimationFrame(tick);
+      })
+      .catch(function () {
+        echoUnavailable = true;
+      });
   }
 
   function speak(text, onDone) {
@@ -1236,6 +1358,7 @@
           window.clearTimeout(speakListenTimer);
           speakListenTimer = null;
         }
+        stopEchoWatch();
         activeUtterance = null;
         botSpeaking = false;
         setSpeaking(false);
@@ -1249,13 +1372,7 @@
 
       try {
         synth.speak(utterance);
-        if (voiceMode) {
-          if (speakListenTimer) window.clearTimeout(speakListenTimer);
-          speakListenTimer = window.setTimeout(function () {
-            speakListenTimer = null;
-            if (voiceMode && !listening) startListening();
-          }, 500);
-        }
+        if (voiceMode) startEchoWatch();
       } catch (error) {
         finish();
       }
@@ -1395,8 +1512,8 @@
       }
 
       if (botSpeaking) {
-        var heard = normalizeSpeechText(finalText + " " + finalChunk + " " + interim);
-        if (heard && currentSpeechText.indexOf(heard) >= 0) {
+        var heard = finalText + " " + finalChunk + " " + interim;
+        if (isLikelyEcho(heard, currentSpeechText)) {
           resetSilenceTimer();
           return;
         }

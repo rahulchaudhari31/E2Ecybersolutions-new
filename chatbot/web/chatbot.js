@@ -891,6 +891,8 @@
         }
       }, 80);
     }
+
+    maybeStartVoice();
   }
 
   function closePanel(options) {

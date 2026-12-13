@@ -1081,8 +1081,17 @@
     return SPEECH_LANG[selectedLang] || "en-IN";
   }
 
+  function normalizeSpeechText(value) {
+    return String(value || "")
+      .toLowerCase()
+      .replace(/[^a-z0-9\u0900-\u097F\s]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
   var speechToken = 0;
   var speakListenTimer = null;
+  var currentSpeechText = "";
 
   function normVoiceLang(voice) {
     return String(voice.lang || "").replace("_", "-").toLowerCase();
@@ -1199,6 +1208,7 @@
     }
 
     stopSpeaking();
+    currentSpeechText = normalizeSpeechText(cleaned);
 
     if (voiceMode) {
       abortRecognition();
@@ -1240,14 +1250,11 @@
       try {
         synth.speak(utterance);
         if (voiceMode) {
-          var words = cleaned.split(/\s+/).length;
-          var estMs = (words / (2.9 * utterance.rate)) * 1000;
-          var listenDelay = Math.max(1200, Math.min(estMs * 0.5, 5000));
           if (speakListenTimer) window.clearTimeout(speakListenTimer);
           speakListenTimer = window.setTimeout(function () {
             speakListenTimer = null;
             if (voiceMode && !listening) startListening();
-          }, listenDelay);
+          }, 500);
         }
       } catch (error) {
         finish();
@@ -1376,15 +1383,27 @@
       if (recognition !== instance) return;
       noSpeechCount = 0;
       var interim = "";
+      var finalChunk = "";
       for (var i = event.resultIndex; i < event.results.length; i += 1) {
         var result = event.results[i];
         var transcript = result[0] ? result[0].transcript : "";
         if (result.isFinal) {
-          finalText += transcript + " ";
+          finalChunk += transcript + " ";
         } else {
           interim += transcript + " ";
         }
       }
+
+      if (botSpeaking) {
+        var heard = normalizeSpeechText(finalText + " " + finalChunk + " " + interim);
+        if (heard && currentSpeechText.indexOf(heard) >= 0) {
+          resetSilenceTimer();
+          return;
+        }
+        stopSpeaking();
+      }
+
+      finalText += finalChunk;
       interimValue = interim.trim();
       updateInterim();
       resetSilenceTimer();

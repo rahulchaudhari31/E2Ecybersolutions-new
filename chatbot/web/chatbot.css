@@ -212,6 +212,38 @@
   box-shadow: 0 0 0 2px #12294a;
 }
 
+.cb-speaking {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: rgba(255, 255, 255, 0.92);
+  white-space: nowrap;
+}
+
+.cb-speaking.cb-show {
+  display: inline-flex;
+}
+
+.cb-speaking::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: #ffc83d;
+  box-shadow: 0 0 0 3px rgba(255, 200, 61, 0.22);
+  animation: cb-speaking-pulse 1s ease-in-out infinite;
+}
+
+@keyframes cb-speaking-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.8); }
+}
+
 .cb-brand-text {
   min-width: 0;
   flex: 1 1 auto;

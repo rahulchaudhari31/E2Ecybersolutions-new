@@ -243,6 +243,7 @@
       askName: "Before we begin, may I know your name?",
       nameAck: "Nice to meet you, {name}! How can I help you today?",
       onlineStatus: "Online",
+      speaking: "Speaking",
     },
     mr: {
       langQuestion:
@@ -293,6 +294,7 @@
         "\u0938\u0939\u093e\u092f\u094d\u092f\u0915 \u091f\u093e\u0907\u092a \u0915\u0930\u0924 \u0906\u0939\u0947",
       noticeLabel: "\u0938\u0942\u091a\u0928\u093e",
       onlineStatus: "\u0911\u0928\u0932\u093e\u0907\u0928",
+      speaking: "\u092c\u094b\u0932\u0924 \u0906\u0939\u0947",
       askName:
         "\u0938\u0941\u0930\u0941\u0935\u093e\u0924 \u0915\u0930\u0923\u094d\u092f\u093e\u092a\u0942\u0930\u094d\u0935\u0940, \u092e\u0932\u093e \u0906\u092a\u0932\u0947 \u0928\u093e\u0935 \u0938\u093e\u0902\u0917\u093e\u0932 \u0915\u093e?",
       nameAck:
@@ -349,6 +351,7 @@
         "\u0938\u0939\u093e\u092f\u0915 \u091f\u093e\u0907\u092a \u0915\u0930 \u0930\u0939\u093e \u0939\u0948",
       noticeLabel: "\u0938\u0942\u091a\u0928\u093e",
       onlineStatus: "\u0911\u0928\u0932\u093e\u0907\u0928",
+      speaking: "\u092c\u094b\u0932 \u0930\u0939\u093e \u0939\u0948",
       askName:
         "\u0936\u0941\u0930\u0942 \u0915\u0930\u0928\u0947 \u0938\u0947 \u092a\u0939\u0932\u0947, \u0915\u094d\u092f\u093e \u092e\u0948\u0902 \u0906\u092a\u0915\u093e \u0928\u093e\u092e \u091c\u093e\u0928 \u0938\u0915\u0924\u093e \u0939\u0942\u0901?",
       nameAck:
@@ -464,6 +467,7 @@
     '<span class="cb-logo-text">e2e</span>' +
     '<span class="cb-logo-dot" aria-hidden="true"></span>' +
     "</div>" +
+    '<span class="cb-speaking" id="cb-speaking" aria-live="polite"></span>' +
     '<div class="cb-header-actions">' +
     '<button type="button" class="cb-icon-btn" id="cb-lang-btn" aria-label="Change language">' +
     ICONS.globe +
@@ -500,7 +504,6 @@
     '<div class="cb-chips" id="cb-chips"></div>' +
     '<div class="cb-listening" id="cb-listening" role="status" aria-live="polite">' +
     '<span class="cb-listening-dot" aria-hidden="true"></span>' +
-    '<span class="cb-listening-text" id="cb-listening-text"></span>' +
     '<span class="cb-interim" id="cb-interim"></span>' +
     "</div>" +
     "</div>" +
@@ -524,7 +527,7 @@
   var log = root.querySelector("#cb-log");
   var chips = root.querySelector("#cb-chips");
   var listeningBar = root.querySelector("#cb-listening");
-  var listeningText = root.querySelector("#cb-listening-text");
+  var speakingLabel = root.querySelector("#cb-speaking");
   var interimText = root.querySelector("#cb-interim");
   var composer = root.querySelector("#cb-composer");
   var input = root.querySelector("#cb-input");
@@ -645,7 +648,9 @@
     sendBtn.setAttribute("aria-label", t("send"));
     langBtn.setAttribute("aria-label", t("changeLang"));
     closeBtn.setAttribute("aria-label", t("close"));
-    setText(listeningText, t("listening"));
+    if (speakingLabel && speakingLabel.classList.contains("cb-show")) {
+      setText(speakingLabel, t("speaking"));
+    }
 
     speakerBtn.setAttribute(
       "aria-label",
@@ -1150,6 +1155,12 @@
     window.setTimeout(finish, 700);
   }
 
+  function setSpeaking(show) {
+    if (!speakingLabel) return;
+    speakingLabel.classList.toggle("cb-show", !!show);
+    setText(speakingLabel, show ? t("speaking") : "");
+  }
+
   function stopSpeaking() {
     speechToken += 1;
     if (activeUtterance) {
@@ -1158,6 +1169,7 @@
       activeUtterance = null;
     }
     botSpeaking = false;
+    setSpeaking(false);
     if (synth) {
       try {
         synth.cancel();
@@ -1205,12 +1217,14 @@
         if (activeUtterance !== utterance) return;
         activeUtterance = null;
         botSpeaking = false;
+        setSpeaking(false);
         if (onDone) onDone();
       };
 
       utterance.onend = finish;
       utterance.onerror = finish;
       activeUtterance = utterance;
+      setSpeaking(true);
 
       try {
         synth.speak(utterance);

@@ -1193,10 +1193,11 @@
 
       var utterance = new SpeechSynthesisUtterance(cleaned);
       var targetLang = detectSpeechLang(cleaned, lang);
+      var base = String(targetLang).split("-")[0];
       var voice = pickVoice(targetLang);
       if (voice) utterance.voice = voice;
       utterance.lang = voice && voice.lang ? voice.lang : targetLang;
-      utterance.rate = 1.7;
+      utterance.rate = base === "hi" || base === "mr" ? 1.1 : 1.7;
       utterance.pitch = 1;
       utterance.volume = 1;
 
